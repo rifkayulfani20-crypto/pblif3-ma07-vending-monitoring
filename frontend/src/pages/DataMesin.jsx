@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
-
-// Catatan: modul ini bersifat read-only, sama seperti Produk (FR-17).
-// Data mesin dikelola oleh modul hardware/inventori tim lain — sesuai
-// Ruang Lingkup Proyek yang menyatakan modul ini tidak mencakup
-// pengendalian langsung terhadap perangkat keras mesin.
+import { useState } from 'react';
+import { getMesin } from '../api';
+import { useAutoRefresh } from '../useAutoRefresh';
+import InfoPembaruan from '../components/InfoPembaruan';
 
 const LABEL_STATUS = {
   aktif: 'Aktif',
@@ -24,15 +22,10 @@ const DOT_STATUS = {
 };
 
 function DataMesin() {
-  const [mesin, setMesin] = useState([]);
+  // Memakai getMesin (api.js) supaya token login ikut terkirim dan data diperbarui otomatis
+  const { data: mesin, error, terakhir } = useAutoRefresh(getMesin);
   const [cari, setCari] = useState('');
   const [filterStatus, setFilterStatus] = useState('semua');
-
-  useEffect(() => {
-    fetch('http://localhost:3000/api/mesin')
-      .then((res) => res.json())
-      .then((data) => setMesin(data.mesin));
-  }, []);
 
   const kataCari = cari.toLowerCase();
   const mesinTampil = mesin.filter((m) => {
@@ -56,6 +49,16 @@ function DataMesin() {
           <h2 className="text-white font-bold">Data Mesin</h2>
           <p className="text-sky-50 text-xs">Daftar mesin penjualan (read-only, data dari modul hardware)</p>
         </div>
+      </div>
+
+      {error && (
+        <p className="m-5 bg-red-50 text-red-500 text-sm px-4 py-3 rounded-lg">
+          Gagal memuat data mesin: {error}
+        </p>
+      )}
+
+      <div className="px-5 pt-4">
+        <InfoPembaruan terakhir={terakhir} />
       </div>
 
       <div className="p-5 flex flex-col sm:flex-row gap-3 border-b border-sky-100 bg-sky-50/50">

@@ -47,7 +47,7 @@ const LANGKAH = [
   {
     no: '3',
     judul: 'Tampil di Dashboard',
-    isi: 'Pengelola melihat grafik tren dan laporan, lalu mengekspornya ke CSV atau PDF.',
+    isi: 'Owner melihat grafik tren dan laporan, lalu mengekspornya ke CSV atau PDF.',
     warna: 'from-blue-500 to-blue-600 shadow-blue-400/40',
   },
 ];
@@ -239,7 +239,7 @@ export default function Landing() {
         {/* Fitur */}
         <section id="fitur" className="max-w-6xl mx-auto px-6 py-16">
           <h2 className="text-2xl font-bold text-center mb-2">Fitur Utama</h2>
-          <p className="text-center text-slate-500 mb-10">Semua yang dibutuhkan pengelola untuk membaca performa penjualan.</p>
+          <p className="text-center text-slate-500 mb-10">Semua yang dibutuhkan owner untuk membaca performa penjualan.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {FITUR.map((f) => (
               <div
@@ -279,7 +279,7 @@ export default function Landing() {
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100 to-blue-200 px-8 py-12 text-center">
             <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/60 blur-2xl"></div>
             <h2 className="relative text-2xl font-bold text-slate-900">Siap memantau performa bisnis?</h2>
-            <p className="relative mt-2 text-slate-600">Masuk dengan akun pengelola untuk melihat dashboard.</p>
+            <p className="relative mt-2 text-slate-600">Masuk dengan akun owner untuk melihat dashboard.</p>
             <Link
               to="/login"
               className="relative inline-block mt-6 px-7 py-3.5 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-colors"

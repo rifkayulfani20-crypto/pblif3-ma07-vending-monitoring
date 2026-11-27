@@ -1,2 +1,17 @@
+# Dependensi dan hasil build
 node_modules
 dist
+
+# Rahasia: JANGAN pernah di-upload (berisi password/token)
+.env
+.env.*
+!.env.example
+
+# Akun login (berisi username + hash password). Contoh format: users.example.json
+users.json
+users.json.tmp
+
+# Log dan file sistem
+*.log
+.DS_Store
+Thumbs.db

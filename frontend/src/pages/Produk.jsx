@@ -1,22 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getProduk } from '../api';
+import { useAutoRefresh } from '../useAutoRefresh';
+import InfoPembaruan from '../components/InfoPembaruan';
 
 const formatRupiah = (angka) => 'Rp' + angka.toLocaleString('id-ID');
 
+// Kunci huruf kecil supaya "Makanan berat" / "Makanan Berat" sama-sama cocok
 const warnaKategori = {
-  'Makanan Berat': 'bg-blue-50 text-blue-600',
-  'Makanan Ringan': 'bg-cyan-50 text-cyan-600',
+  'makanan berat': 'bg-blue-50 text-blue-600',
+  'makanan ringan': 'bg-cyan-50 text-cyan-600',
+  snack: 'bg-cyan-50 text-cyan-600',
 };
 
 function Produk() {
-  const [produk, setProduk] = useState([]);
-  const [error, setError] = useState('');
+  // Data diperbarui otomatis (useAutoRefresh), konsisten dengan halaman lain
+  const { data: produk, error, terakhir } = useAutoRefresh(getProduk);
+  const [cari, setCari] = useState('');
 
-  useEffect(() => {
-    getProduk()
-      .then(setProduk)
-      .catch((err) => setError(err.message));
-  }, []);
+  const produkTampil = useMemo(() => {
+    const kataCari = cari.toLowerCase();
+    return produk.filter(
+      (p) =>
+        (p.nama || '').toLowerCase().includes(kataCari) ||
+        (p.kategori || '').toLowerCase().includes(kataCari)
+    );
+  }, [produk, cari]);
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-sky-100 overflow-hidden">
@@ -27,6 +35,22 @@ function Produk() {
           </svg>
         </span>
         <h2 className="text-white font-bold">Daftar Produk</h2>
+      </div>
+
+      <div className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-sky-100 bg-sky-50/50">
+        <div className="relative max-w-sm w-full">
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
+          </span>
+          <input
+            type="text"
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            placeholder="Cari nama atau kategori produk..."
+            className="w-full pl-10 pr-3.5 py-2.5 border border-sky-200 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
+          />
+        </div>
+        <InfoPembaruan terakhir={terakhir} />
       </div>
 
       {error && (
@@ -44,20 +68,22 @@ function Produk() {
           </tr>
         </thead>
         <tbody>
-          {produk.map((p) => (
+          {produkTampil.map((p) => (
             <tr key={p.id} className="border-t border-sky-100 hover:bg-sky-50 transition-colors">
               <td className="px-6 py-3.5 font-semibold text-slate-800">🍽️ {p.nama}</td>
               <td className="px-6 py-3.5">
-                <span className={`text-[11px] font-bold px-3 py-1 rounded-full ${warnaKategori[p.kategori] || 'bg-slate-50 text-slate-500'}`}>
+                <span className={`text-[11px] font-bold px-3 py-1 rounded-full ${warnaKategori[String(p.kategori).toLowerCase()] || 'bg-slate-50 text-slate-500'}`}>
                   {p.kategori}
                 </span>
               </td>
               <td className="px-6 py-3.5 text-right font-bold text-blue-600">{formatRupiah(p.harga)}</td>
             </tr>
           ))}
-          {produk.length === 0 && !error && (
+          {produkTampil.length === 0 && !error && (
             <tr>
-              <td colSpan="3" className="px-6 py-10 text-center text-slate-400">Belum ada produk</td>
+              <td colSpan="3" className="px-6 py-10 text-center text-slate-400">
+                {produk.length === 0 ? 'Belum ada produk' : 'Tidak ada produk yang cocok dengan pencarian'}
+              </td>
             </tr>
           )}
         </tbody>

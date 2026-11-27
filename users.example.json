@@ -1,0 +1,11 @@
+{
+  "users": [
+    {
+      "username": "owner",
+      "password": "GANTI_DENGAN_HASH_BCRYPT",
+      "nama": "Nama Owner",
+      "role": "owner",
+      "aktif": true
+    }
+  ]
+}

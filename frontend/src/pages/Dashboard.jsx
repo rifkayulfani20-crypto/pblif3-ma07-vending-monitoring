@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
 import { getTransaksi, getMesin, tanggalLokal } from '../api';
 import { hitungKpi, nilaiRevenue, peringkatMesin } from '../kpi';
 import { useAutoRefresh } from '../useAutoRefresh';
 import InfoPembaruan from '../components/InfoPembaruan';
-
+import StatusPC9 from '../StatusPC9';
+import StokInventori from '../components/StokInventori';
+  
 const NAMA_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 const STATUS_MESIN = {
@@ -24,13 +26,27 @@ function tanggalOffset(offset) {
   return tanggalLokal(d);
 }
 
-// FR-04: siapkan label & total revenue untuk 7 hari terakhir (termasuk hari ini)
-function siapkanDataMingguan(transaksi) {
+// Geser satu tanggal "YYYY-MM-DD" mundur sejumlah hari, hasilnya objek Date
+function geser(tanggal, offset) {
+  const [y, m, d] = tanggal.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() - offset);
+  return dt;
+}
+
+// Tanggal acuan Dashboard: hari ini kalau sudah ada transaksi hari ini.
+// Kalau belum ada, pakai tanggal transaksi terbaru supaya Dashboard tidak kosong.
+function tentukanAcuan(transaksi) {
+  const hariIni = tanggalOffset(0);
+  if (transaksi.length === 0 || transaksi.some((t) => t.tanggal === hariIni)) return hariIni;
+  return transaksi.reduce((maks, t) => (t.tanggal > maks ? t.tanggal : maks), '');
+}
+
+// FR-04: siapkan label & total revenue untuk 7 hari sampai tanggal acuan (hari ini jika ada transaksi)
+function siapkanDataMingguan(transaksi, acuan) {
   const hari = [];
   for (let i = 6; i >= 0; i -= 1) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - i);
+    const d = geser(acuan, i);
     hari.push({ tanggal: tanggalLokal(d), label: NAMA_HARI[d.getDay()], total: 0 });
   }
 
@@ -57,13 +73,26 @@ function ringkasHari(transaksi, tanggal) {
 function Dashboard() {
   // Data diperbarui otomatis (useAutoRefresh), KPI ikut berubah tanpa refresh halaman
   const { data: mesin, error: errorMesin } = useAutoRefresh(getMesin);
-  const { data: transaksi, error: errorTransaksi, terakhir } = useAutoRefresh(getTransaksi);
+  const { data: semuaTransaksi, error: errorTransaksi, terakhir } = useAutoRefresh(getTransaksi);
+  // Sama seperti Laporan dan Revenue: data simulasi bisa disertakan atau dikeluarkan
+  const [sertakanSimulasi, setSertakanSimulasi] = useState(true);
+  const transaksi = useMemo(
+    () => (sertakanSimulasi ? semuaTransaksi : semuaTransaksi.filter((t) => !t.simulasi)),
+    [semuaTransaksi, sertakanSimulasi]
+  );
   const error = errorTransaksi || errorMesin;
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
 
-  const ini = ringkasHari(transaksi, tanggalOffset(0));
-  const kemarin = ringkasHari(transaksi, tanggalOffset(1));
+  const acuan = tentukanAcuan(transaksi);
+  const acuanHariIni = acuan === tanggalOffset(0);
+  const penanda = acuanHariIni
+    ? 'hari ini'
+    : geser(acuan, 0).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  const pembanding = acuanHariIni ? 'kemarin' : 'sehari sebelumnya';
+
+  const ini = ringkasHari(transaksi, acuan);
+  const kemarin = ringkasHari(transaksi, tanggalLokal(geser(acuan, 1)));
 
   const jumlahMesinAktif = mesin.filter((m) => m.status === 'aktif').length;
   const jumlahMaintenance = mesin.filter((m) => m.status === 'maintenance').length;
@@ -74,41 +103,41 @@ function Dashboard() {
     kemarin.revenue > 0
       ? {
           naik: ini.revenue >= kemarin.revenue,
-          teks: `${Math.abs(((ini.revenue - kemarin.revenue) / kemarin.revenue) * 100).toFixed(0)}% vs kemarin`,
+          teks: `${Math.abs(((ini.revenue - kemarin.revenue) / kemarin.revenue) * 100).toFixed(0)}% vs ${pembanding}`,
         }
-      : { naik: null, teks: 'Belum ada pembanding kemarin' };
+      : { naik: null, teks: `Belum ada pembanding ${pembanding}` };
 
   const selisihJumlah = ini.jumlah - kemarin.jumlah;
   const catatanJumlah = {
     naik: selisihJumlah === 0 ? null : selisihJumlah > 0,
-    teks: selisihJumlah === 0 ? 'Sama dengan kemarin' : `${Math.abs(selisihJumlah)} vs kemarin`,
+    teks: selisihJumlah === 0 ? `Sama dengan ${pembanding}` : `${Math.abs(selisihJumlah)} vs ${pembanding}`,
   };
 
   const catatanRate =
     ini.rate !== null && kemarin.rate !== null
       ? {
           naik: ini.rate === kemarin.rate ? null : ini.rate > kemarin.rate,
-          teks: `${Math.abs(ini.rate - kemarin.rate).toFixed(0)} poin vs kemarin`,
+          teks: `${Math.abs(ini.rate - kemarin.rate).toFixed(0)} poin vs ${pembanding}`,
         }
-      : { naik: null, teks: 'Belum ada pembanding kemarin' };
+      : { naik: null, teks: `Belum ada pembanding ${pembanding}` };
 
   const statCards = [
     {
-      label: 'Total Revenue (hari ini)',
+      label: `Total Revenue (${penanda})`,
       value: formatRupiah(ini.revenue),
       color: 'text-blue-600',
       icon: '💰',
       catatan: catatanRevenue,
     },
     {
-      label: 'Jumlah Transaksi (hari ini)',
+      label: `Jumlah Transaksi (${penanda})`,
       value: ini.jumlah,
       color: 'text-sky-500',
       icon: '🧾',
       catatan: catatanJumlah,
     },
     {
-      label: 'Success Rate (hari ini)',
+      label: `Success Rate (${penanda})`,
       value: ini.rate === null ? '-' : ini.rate.toFixed(1) + '%',
       color: 'text-indigo-500',
       icon: '✅',
@@ -123,10 +152,10 @@ function Dashboard() {
     },
   ];
 
-  const dataMingguan = siapkanDataMingguan(transaksi);
+  const dataMingguan = siapkanDataMingguan(transaksi, acuan);
 
   // Mesin terlaris: urut berdasarkan jumlah transaksi sukses
-  const peringkat = peringkatMesin(transaksi, mesin.map((m) => m.nama));
+  const peringkat = peringkatMesin(transaksi, mesin.map((m) => m.label || m.nama));
   const terlaris = peringkat[0];
   const adaPenjualan = Boolean(terlaris) && terlaris.terjual > 0;
   const maksTerjual = adaPenjualan ? terlaris.terjual : 1;
@@ -175,16 +204,37 @@ function Dashboard() {
 
   return (
     <>
-      <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-2">
+      <div className="-mt-4 mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-500">
           Ringkasan performa bisnis hari ini &amp; tren penjualan 7 hari terakhir.
         </p>
         <InfoPembaruan terakhir={terakhir} />
       </div>
 
+      {/* Lencana status server PC9: hijau = live, kuning = tidak aktif (data lama) */}
+      <div className="mb-6">
+        <StatusPC9 />
+      </div>
+
+      <label className="flex items-center gap-2 mb-6 text-sm text-slate-500">
+        <input
+          type="checkbox"
+          checked={sertakanSimulasi}
+          onChange={(e) => setSertakanSimulasi(e.target.checked)}
+          className="accent-blue-600"
+        />
+        Sertakan data simulasi
+      </label>
+
       {error && (
         <p className="bg-red-50 text-red-500 text-sm px-4 py-3 rounded-lg mb-6">
           Gagal memuat data: {error}. Pastikan server berjalan di http://localhost:3000.
+        </p>
+      )}
+
+      {!acuanHariIni && (
+        <p className="bg-amber-50 text-amber-700 text-sm px-4 py-3 rounded-lg mb-6">
+          Belum ada transaksi hari ini. Dashboard menampilkan data tanggal terbaru yang tersedia ({penanda}).
         </p>
       )}
 
@@ -213,7 +263,9 @@ function Dashboard() {
           <span className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/20 text-lg">📈</span>
           <div>
             <h2 className="text-white font-bold">Performa Penjualan Mingguan</h2>
-            <p className="text-sky-50 text-xs">Total revenue per hari, 7 hari terakhir</p>
+            <p className="text-sky-50 text-xs">
+              Total revenue per hari, {acuanHariIni ? '7 hari terakhir' : `7 hari sampai ${penanda}`}
+            </p>
           </div>
         </div>
         <div className="p-6">
@@ -264,6 +316,8 @@ function Dashboard() {
           )}
         </div>
       </section>
+
+      <StokInventori />
 
       <section>
         <h2 className="text-lg font-bold text-slate-900 mb-4">Status Mesin</h2>

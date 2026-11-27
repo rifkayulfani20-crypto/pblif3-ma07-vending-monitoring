@@ -3,12 +3,14 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from './Login';
 import Landing from './Landing';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
 import Dashboard from './pages/Dashboard';
 import DataMesin from './pages/DataMesin';
 import Produk from './pages/Produk';
 import Transaksi from './pages/Transaksi';
 import Laporan from './pages/Laporan';
 import RevenueDashboard from './pages/RevenueDashboard';
+import KelolaUser from './pages/KelolaUser';
 
 // NFR-03: sesi login otomatis berakhir setelah periode tidak aktif (default 30 menit,
 // mengikuti sessionTimeoutMs yang dikirim server saat login).
@@ -20,10 +22,13 @@ function App() {
     Number(sessionStorage.getItem('sessionTimeoutMs')) || DEFAULT_TIMEOUT_MS
   );
   const lastActivityRef = useRef(Date.now());
+  const role = sessionStorage.getItem('role') || 'pengelola';
 
-  const handleLogin = (nama, role, loginAt, sessionTimeoutMs) => {
+  const handleLogin = (nama, role, loginAt, sessionTimeoutMs, token, username) => {
     sessionStorage.setItem('nama', nama);
     sessionStorage.setItem('role', role || 'pengelola');
+    sessionStorage.setItem('token', token || '');
+    sessionStorage.setItem('username', username || '');
     sessionStorage.setItem('loginAt', String(loginAt || Date.now()));
     if (sessionTimeoutMs) {
       sessionStorage.setItem('sessionTimeoutMs', String(sessionTimeoutMs));
@@ -36,6 +41,8 @@ function App() {
   const handleLogout = () => {
     sessionStorage.removeItem('nama');
     sessionStorage.removeItem('role');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('username');
     sessionStorage.removeItem('loginAt');
     sessionStorage.removeItem('sessionTimeoutMs');
     setUser(null);
@@ -65,7 +72,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-    if (!user) {
+  if (!user) {
     return (
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -76,7 +83,7 @@ function App() {
   }
 
   return (
-    <Layout user={user} onLogout={handleLogout}>
+    <Layout user={user} role={role} onLogout={handleLogout}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/data-mesin" element={<DataMesin />} />
@@ -84,6 +91,14 @@ function App() {
         <Route path="/transaksi" element={<Transaksi />} />
         <Route path="/laporan" element={<Laporan />} />
         <Route path="/revenue" element={<RevenueDashboard />} />
+        <Route
+          path="/kelola-user"
+          element={
+            <ProtectedRoute role={role} allowedRoles={['owner']}>
+              <KelolaUser />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </Layout>

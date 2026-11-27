@@ -25,7 +25,8 @@ function BadgeSimulasi() {
 function Transaksi() {
   // Data diperbarui otomatis (useAutoRefresh), KPI ikut berubah tanpa refresh halaman
   const { data: transaksi, error, terakhir } = useAutoRefresh(getTransaksi);
-  const [filterTanggal, setFilterTanggal] = useState('');
+  const [dari, setDari] = useState('');
+  const [sampai, setSampai] = useState('');
   const [filterStatus, setFilterStatus] = useState('semua');
   const [filterMesin, setFilterMesin] = useState('semua');
   const [filterMetode, setFilterMetode] = useState('semua');
@@ -36,9 +37,12 @@ function Transaksi() {
 
   const daftarMesin = [...new Set(transaksi.map((t) => t.mesin))];
   const daftarMetode = [...new Set(transaksi.map((t) => t.metode))];
+  // Kolom/filter Metode hanya tampil kalau API mengirim data pembayaran (otomatis muncul lagi nanti)
+  const adaMetode = transaksi.some((t) => t.metode !== '-');
 
   const transaksiTampil = transaksi.filter((t) => {
-    const cocokTanggal = !filterTanggal || t.tanggal === filterTanggal;
+    // Rentang tanggal inklusif; format YYYY-MM-DD aman dibandingkan sebagai teks
+    const cocokTanggal = (!dari || t.tanggal >= dari) && (!sampai || t.tanggal <= sampai);
     const cocokStatus = filterStatus === 'semua' || t.status === filterStatus;
     const cocokMesin = filterMesin === 'semua' || t.mesin === filterMesin;
     const cocokMetode = filterMetode === 'semua' || t.metode === filterMetode;
@@ -56,14 +60,16 @@ function Transaksi() {
   const jumlahRefund = transaksiTampil.filter((t) => t.status === 'refund').length;
 
   const adaFilter =
-    filterTanggal ||
+    dari ||
+    sampai ||
     filterStatus !== 'semua' ||
     filterMesin !== 'semua' ||
     filterMetode !== 'semua' ||
     filterData !== 'semua';
 
   const resetFilter = () => {
-    setFilterTanggal('');
+    setDari('');
+    setSampai('');
     setFilterStatus('semua');
     setFilterMesin('semua');
     setFilterMetode('semua');
@@ -115,24 +121,40 @@ function Transaksi() {
         </div>
 
         <div className="p-5 flex flex-wrap gap-3 border-b border-sky-100 bg-sky-50/50">
-          <input
-            type="date"
-            value={filterTanggal}
-            onChange={(e) => setFilterTanggal(e.target.value)}
-            className={selectClass}
-          />
+          <label className="flex items-center gap-2 text-sm text-slate-500">
+            Dari
+            <input
+              type="date"
+              value={dari}
+              max={sampai || undefined}
+              onChange={(e) => setDari(e.target.value)}
+              className={selectClass}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-500">
+            Sampai
+            <input
+              type="date"
+              value={sampai}
+              min={dari || undefined}
+              onChange={(e) => setSampai(e.target.value)}
+              className={selectClass}
+            />
+          </label>
           <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={selectClass}>
             <option value="semua">Semua Status</option>
             <option value="sukses">✅ Sukses</option>
             <option value="gagal">❌ Gagal</option>
             <option value="refund">↩️ Refund</option>
           </select>
-          <select value={filterMetode} onChange={(e) => setFilterMetode(e.target.value)} className={selectClass}>
-            <option value="semua">Semua Metode</option>
-            {daftarMetode.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
+          {adaMetode && (
+            <select value={filterMetode} onChange={(e) => setFilterMetode(e.target.value)} className={selectClass}>
+              <option value="semua">Semua Metode</option>
+              {daftarMetode.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          )}
           <select value={filterMesin} onChange={(e) => setFilterMesin(e.target.value)} className={selectClass}>
             <option value="semua">Semua Mesin</option>
             {daftarMesin.map((m) => (
@@ -161,7 +183,7 @@ function Transaksi() {
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Tanggal &amp; Jam</th>
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Mesin</th>
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Produk</th>
-                <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Metode</th>
+                {adaMetode && <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Metode</th>}
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide">Status</th>
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-right">Harga</th>
                 <th className="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-right">Aksi</th>
@@ -176,7 +198,7 @@ function Transaksi() {
                     {t.simulasi && <BadgeSimulasi />}
                   </td>
                   <td className="px-6 py-3.5 text-slate-500">{t.produk}</td>
-                  <td className="px-6 py-3.5 text-slate-500">{t.metode}</td>
+                  {adaMetode && <td className="px-6 py-3.5 text-slate-500">{t.metode}</td>}
                   <td className="px-6 py-3.5">
                     <span className={`text-[11px] font-bold px-3 py-1 rounded-full ${WARNA_STATUS[t.status] || 'bg-slate-50 text-slate-500'}`}>
                       {LABEL_STATUS[t.status] || t.status}
@@ -192,7 +214,7 @@ function Transaksi() {
               ))}
               {transaksiTampil.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-6 py-10 text-center text-slate-400">
+                  <td colSpan={adaMetode ? 7 : 6} className="px-6 py-10 text-center text-slate-400">
                     {transaksi.length === 0 ? 'Belum ada transaksi' : 'Tidak ada transaksi yang cocok dengan filter'}
                   </td>
                 </tr>
@@ -215,7 +237,7 @@ function Transaksi() {
                 ['Jam', detail.waktu],
                 ['Mesin', detail.mesin],
                 ['Produk', detail.produk],
-                ['Metode Pembayaran', detail.metode],
+                ...(adaMetode ? [['Metode Pembayaran', detail.metode]] : []),
                 ['Status', LABEL_STATUS[detail.status] || detail.status],
                 ['Harga', formatRupiah(detail.harga)],
                 ['Jenis Data', detail.simulasi ? 'Simulasi' : 'Asli'],

@@ -21,7 +21,7 @@ function Login({ onLogin }) {
       const data = await res.json();
 
       if (data.success) {
-        onLogin(data.nama, data.role, data.loginAt, data.sessionTimeoutMs);
+        onLogin(data.nama, data.role, data.loginAt, data.sessionTimeoutMs, data.token, data.username);
       } else {
         setError(data.message || 'Login gagal');
       }
@@ -78,7 +78,7 @@ function Login({ onLogin }) {
           placeholder="Masukkan username"
           autoComplete="username"
           required
-          className="px-3.5 py-2.5 border border-sky-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          className="px-3.5 py-2.5 border border-sky-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-400 focus:ring-offset-1"
         />
 
         <label htmlFor="password" className="text-sm text-slate-600 font-medium mt-3 mb-1">
@@ -92,19 +92,19 @@ function Login({ onLogin }) {
           placeholder="••••••••"
           autoComplete="current-password"
           required
-          className="px-3.5 py-2.5 border border-sky-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          className="px-3.5 py-2.5 border border-sky-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-400 focus:ring-offset-1"
         />
 
         <button
           type="submit"
           disabled={loading}
-          className="mt-6 py-3 bg-blue-600 text-white rounded-lg font-bold text-sm shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className="mt-6 py-3 bg-blue-600 text-white rounded-lg font-bold text-sm shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
         >
           {loading ? 'Memproses...' : 'Login'}
         </button>
 
         <p className="text-[11px] text-slate-500 mt-5 text-center leading-relaxed">
-          Gunakan akun pengelola yang terdaftar. Sesi berakhir otomatis setelah 30 menit tidak aktif.
+          Gunakan akun owner yang terdaftar. Sesi berakhir otomatis setelah 30 menit tidak aktif.
         </p>
       </form>
     </div>

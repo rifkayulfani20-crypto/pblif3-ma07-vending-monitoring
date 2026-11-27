@@ -51,6 +51,8 @@ function RevenueDashboard() {
   const payChart = useRef(null);
 
   const daftarMetode = useMemo(() => [...new Set(transaksi.map((t) => t.metode))], [transaksi]);
+  // Filter, grafik, dan kolom Metode hanya tampil kalau API mengirim data pembayaran
+  const adaMetode = useMemo(() => transaksi.some((t) => t.metode !== '-'), [transaksi]);
 
   // Filter selain tanggal (dipakai juga untuk perbandingan periode)
   const dasar = useMemo(
@@ -151,7 +153,7 @@ function RevenueDashboard() {
 
   useEffect(() => {
     const labels = Object.keys(metodeCount);
-    if (labels.length === 0) return undefined;
+    if (!adaMetode || labels.length === 0 || !payRef.current) return undefined;
     payChart.current = new Chart(payRef.current, {
       type: 'doughnut',
       data: {
@@ -175,12 +177,12 @@ function RevenueDashboard() {
   }, [data]);
 
   const exportCSV = () => {
-    const header = ['ID', 'Mesin', 'Produk', 'Harga', 'Tanggal', 'Jam', 'Metode', 'Status', 'Simulasi']
+    const header = ['ID', 'Mesin', 'Produk', 'Harga', 'Tanggal', 'Jam', ...(adaMetode ? ['Metode'] : []), 'Status', 'Simulasi']
       .map(csvCell)
       .join(',');
     const rows = data
       .map((t) =>
-        [t.id, t.mesin, t.produk, t.harga, t.tanggal, t.jam, t.metode, t.status, t.simulasi ? 'ya' : 'tidak']
+        [t.id, t.mesin, t.produk, t.harga, t.tanggal, t.jam, ...(adaMetode ? [t.metode] : []), t.status, t.simulasi ? 'ya' : 'tidak']
           .map(csvCell)
           .join(',')
       )
@@ -253,12 +255,14 @@ function RevenueDashboard() {
           <option value="gagal">❌ Gagal</option>
           <option value="refund">↩️ Refund</option>
         </select>
-        <select value={filterMetode} onChange={(e) => setFilterMetode(e.target.value)} className={inputClass}>
-          <option value="semua">Semua Metode</option>
-          {daftarMetode.map((m) => (
-            <option key={m} value={m}>{m}</option>
-          ))}
-        </select>
+        {adaMetode && (
+          <select value={filterMetode} onChange={(e) => setFilterMetode(e.target.value)} className={inputClass}>
+            <option value="semua">Semua Metode</option>
+            {daftarMetode.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+        )}
         <label className="flex items-center gap-2 text-sm text-slate-500">
           <input type="checkbox" checked={sertakanSimulasi} onChange={(e) => setSertakanSimulasi(e.target.checked)} />
           Sertakan data simulasi
@@ -284,38 +288,40 @@ function RevenueDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+        <div className={`${adaMetode ? 'lg:col-span-2' : 'lg:col-span-3'} bg-white rounded-2xl shadow-sm border border-slate-100 p-6`}>
           <h3 className="font-bold text-slate-900 mb-4">Tren Revenue Harian</h3>
           {tanggalList.length === 0 && <p className="text-sm text-slate-400">Tidak ada data untuk filter ini</p>}
           <canvas ref={trendRef} height="110"></canvas>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-          <h3 className="font-bold text-slate-900 mb-1">Breakdown Metode Pembayaran</h3>
-          <p className="text-xs text-slate-400 mb-4">Dari transaksi sukses</p>
-          {Object.keys(metodeCount).length === 0 && <p className="text-sm text-slate-400">Tidak ada data untuk filter ini</p>}
-          <canvas ref={payRef}></canvas>
-          {totalMetode > 0 && (
-            <table className="w-full text-sm mt-4" data-testid="breakdown-metode">
-              <tbody>
-                {Object.keys(metodeCount).map((m, i) => (
-                  <tr key={m} className="border-t border-slate-100">
-                    <td className="py-2">
-                      <span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{ background: WARNA_METODE[i % WARNA_METODE.length] }}></span>
-                      <span className="font-medium text-slate-700">{m}</span>
-                    </td>
-                    <td className="py-2 text-right text-slate-500">{metodeCount[m]}</td>
-                    <td className="py-2 text-right font-semibold text-slate-800">{persenMetode[m].toFixed(1)}%</td>
+        {adaMetode && (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+            <h3 className="font-bold text-slate-900 mb-1">Breakdown Metode Pembayaran</h3>
+            <p className="text-xs text-slate-400 mb-4">Dari transaksi sukses</p>
+            {Object.keys(metodeCount).length === 0 && <p className="text-sm text-slate-400">Tidak ada data untuk filter ini</p>}
+            <canvas ref={payRef}></canvas>
+            {totalMetode > 0 && (
+              <table className="w-full text-sm mt-4" data-testid="breakdown-metode">
+                <tbody>
+                  {Object.keys(metodeCount).map((m, i) => (
+                    <tr key={m} className="border-t border-slate-100">
+                      <td className="py-2">
+                        <span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{ background: WARNA_METODE[i % WARNA_METODE.length] }}></span>
+                        <span className="font-medium text-slate-700">{m}</span>
+                      </td>
+                      <td className="py-2 text-right text-slate-500">{metodeCount[m]}</td>
+                      <td className="py-2 text-right font-semibold text-slate-800">{persenMetode[m].toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                  <tr className="border-t-2 border-slate-200">
+                    <td className="py-2 font-bold text-slate-900">Total</td>
+                    <td className="py-2 text-right font-bold text-slate-900">{totalMetode}</td>
+                    <td className="py-2 text-right font-bold text-slate-900">100.0%</td>
                   </tr>
-                ))}
-                <tr className="border-t-2 border-slate-200">
-                  <td className="py-2 font-bold text-slate-900">Total</td>
-                  <td className="py-2 text-right font-bold text-slate-900">{totalMetode}</td>
-                  <td className="py-2 text-right font-bold text-slate-900">100.0%</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
-        </div>
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">

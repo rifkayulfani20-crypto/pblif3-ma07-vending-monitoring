@@ -2,27 +2,143 @@
   "produk": [
     {
       "id": 1,
-      "nama": "Mie Tarempa Original",
-      "kategori": "Kategori 1",
-      "harga": 12000
+      "nama": "Bihun Goreng Sayur",
+      "kategori": "Nasi & Mie",
+      "harga": 12000,
+      "tersedia": true
     },
     {
       "id": 2,
-      "nama": "Mie Tarempa Ayam",
-      "kategori": "Kategori 1",
-      "harga": 15000
+      "nama": "Nasi Uduk",
+      "kategori": "Nasi & Mie",
+      "harga": 15000,
+      "tersedia": true
     },
     {
       "id": 3,
-      "nama": "Luti Gendang Cokelat",
-      "kategori": "Kategori 2",
-      "harga": 10000
+      "nama": "Sup Tahu Telur",
+      "kategori": "Sup & Kuah",
+      "harga": 12000,
+      "tersedia": false
     },
     {
       "id": 4,
-      "nama": "Luti Gendang Abon",
-      "kategori": "Kategori 2",
-      "harga": 10000
+      "nama": "Lemper Ayam",
+      "kategori": "Jajanan",
+      "harga": 8000,
+      "tersedia": true
+    },
+    {
+      "id": 5,
+      "nama": "Soto Ayam Bening",
+      "kategori": "Sup & Kuah",
+      "harga": 15000,
+      "tersedia": true
+    },
+    {
+      "id": 6,
+      "nama": "Bakso Sapi Kuah (Tanpa Mie)",
+      "kategori": "Sup & Kuah",
+      "harga": 15000,
+      "tersedia": false
+    },
+    {
+      "id": 7,
+      "nama": "Rawon Daging Sapi",
+      "kategori": "Sup & Kuah",
+      "harga": 20000,
+      "tersedia": false
+    },
+    {
+      "id": 8,
+      "nama": "Nasi Goreng",
+      "kategori": "Nasi & Mie",
+      "harga": 15000,
+      "tersedia": true
+    },
+    {
+      "id": 9,
+      "nama": "Ayam Geprek",
+      "kategori": "Lauk",
+      "harga": 17000,
+      "tersedia": true
+    },
+    {
+      "id": 10,
+      "nama": "Ayam Bakar Taliwang",
+      "kategori": "Lauk",
+      "harga": 20000,
+      "tersedia": false
+    },
+    {
+      "id": 11,
+      "nama": "Ayam Goreng",
+      "kategori": "Lauk",
+      "harga": 12000,
+      "tersedia": true
+    },
+    {
+      "id": 12,
+      "nama": "Bubur Ayam",
+      "kategori": "Nasi & Mie",
+      "harga": 12000,
+      "tersedia": true
+    },
+    {
+      "id": 13,
+      "nama": "Dendeng Balado Basah",
+      "kategori": "Lauk",
+      "harga": 18000,
+      "tersedia": false
+    },
+    {
+      "id": 14,
+      "nama": "Nasi",
+      "kategori": "Nasi & Mie",
+      "harga": 5000,
+      "tersedia": false
+    },
+    {
+      "id": 15,
+      "nama": "Pecel Lele",
+      "kategori": "Lauk",
+      "harga": 15000,
+      "tersedia": false
+    },
+    {
+      "id": 16,
+      "nama": "Sayur Sop",
+      "kategori": "Sup & Kuah",
+      "harga": 8000,
+      "tersedia": true
+    },
+    {
+      "id": 17,
+      "nama": "Lontong Sayur",
+      "kategori": "Nasi & Mie",
+      "harga": 13000,
+      "tersedia": true
+    },
+    {
+      "id": 18,
+      "nama": "Mie Ayam",
+      "kategori": "Nasi & Mie",
+      "harga": 14000,
+      "tersedia": true
+    },
+    {
+      "id": 19,
+      "nama": "Nasi Padang Ayam Pop",
+      "kategori": "Nasi & Mie",
+      "harga": 22000,
+      "tersedia": true
+    },
+    {
+      "id": 20,
+      "nama": "Capcay Goreng / Kuah (Ayam)",
+      "kategori": "Lauk",
+      "harga": 15000,
+      "tersedia": false
     }
   ]
 }
